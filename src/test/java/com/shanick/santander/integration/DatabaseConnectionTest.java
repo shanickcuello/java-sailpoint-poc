@@ -1,4 +1,4 @@
-package com.shanick.santander;
+package com.shanick.santander.integration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
