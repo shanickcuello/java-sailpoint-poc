@@ -27,7 +27,7 @@ public class Identity {
         this.email = email;
         this.department = department;
     }
-
+    public void setId(String id) { this.id = id; }
     public String getId() {
         return id;
     }
