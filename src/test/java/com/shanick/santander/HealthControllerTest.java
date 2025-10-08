@@ -20,7 +20,7 @@ class HealthControllerTest {
 
     @Test
     void shouldReturnHealthStatusOk() {
-        String healthEndpoint = "http://localhost:" + port + "/api/v1/health";
+        String healthEndpoint = "/api/v1/health";
 
         ResponseEntity<Map> response = restTemplate.getForEntity(healthEndpoint, Map.class);
 
