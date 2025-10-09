@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  identity-api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - DATABASE_URL=jdbc:postgresql://database:5432/identity_poc
+      - DATABASE_USERNAME=identity_user
+      - DATABASE_PASSWORD=identity_pass
+    depends_on:
+      - database
+    networks:
+      - identity-network
+    restart: unless-stopped
+
+  database:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-identity_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-identity_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - identity-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  identity-network:
+    driver: bridge
