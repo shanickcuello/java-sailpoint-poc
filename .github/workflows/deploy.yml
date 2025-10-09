@@ -1,0 +1,71 @@
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [ main ]
+
+env:
+  AWS_REGION: eu-north-1
+  ECR_REPOSITORY: java-sailpoint-poc
+  ECR_REGISTRY: 459329362855.dkr.ecr.eu-north-1.amazonaws.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image
+        run: |
+          # Build image
+          docker build -t $ECR_REPOSITORY .
+          
+          # Tag for ECR
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
+          
+          # Push to ECR
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
+
+      - name: Deploy to EC2
+        run: |
+          # SSH to EC2 and redeploy
+          echo "${{ secrets.EC2_PRIVATE_KEY }}" > private_key.pem
+          chmod 600 private_key.pem
+          
+          ssh -o StrictHostKeyChecking=no -i private_key.pem ubuntu@${{ secrets.EC2_HOST }} '
+            # Login to ECR
+            aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 459329362855.dkr.ecr.eu-north-1.amazonaws.com
+          
+            # Pull latest image
+            docker pull 459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:latest
+          
+            # Stop and remove old container
+            docker stop identity-app || true
+            docker rm identity-app || true
+          
+            # Run new container
+            docker run -d --name identity-app -p 80:8080 \
+              -e SPRING_PROFILES_ACTIVE=docker \
+              -e DATABASE_URL=jdbc:postgresql://santander-sailpoint-poc.cry26u66smnx.eu-north-1.rds.amazonaws.com:5432/identity_poc \
+              -e DATABASE_USERNAME=${{ secrets.DATABASE_USERNAME }} \
+              -e DATABASE_PASSWORD=${{ secrets.DATABASE_PASSWORD }} \
+              -e DATABASE_DRIVER=org.postgresql.Driver \
+              459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:latest
+          '
+          
+          rm private_key.pem
