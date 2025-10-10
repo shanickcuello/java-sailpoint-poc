@@ -33,13 +33,17 @@ jobs:
           # Build image
           docker build -t $ECR_REPOSITORY .
           
-          # Tag for ECR
-          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          # Tag for ECR with timestamp and commit
+          IMAGE_TAG="$(date +%Y%m%d-%H%M%S)-${GITHUB_SHA:0:8}"
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
           
           # Push to ECR
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
+          
+          # Save the image tag for deployment
+          echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
 
       - name: Deploy to EC2
         run: |
@@ -52,7 +56,7 @@ jobs:
             aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 459329362855.dkr.ecr.eu-north-1.amazonaws.com
           
             # Pull latest image
-            docker pull 459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:latest
+            docker pull 459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:${{ env.IMAGE_TAG }}
           
             # Stop and remove old container
             docker stop identity-app || true
@@ -65,7 +69,7 @@ jobs:
               -e DATABASE_USERNAME=${{ secrets.DATABASE_USERNAME }} \
               -e DATABASE_PASSWORD=${{ secrets.DATABASE_PASSWORD }} \
               -e DATABASE_DRIVER=org.postgresql.Driver \
-              459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:latest
+              459329362855.dkr.ecr.eu-north-1.amazonaws.com/java-sailpoint-poc:${{ env.IMAGE_TAG }}
           '
           
           rm private_key.pem
