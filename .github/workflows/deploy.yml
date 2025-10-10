@@ -36,11 +36,9 @@ jobs:
           # Tag for ECR with timestamp and commit
           IMAGE_TAG="$(date +%Y%m%d-%H%M%S)-${GITHUB_SHA:0:8}"
           docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
           
           # Push to ECR
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
           
           # Save the image tag for deployment
           echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
