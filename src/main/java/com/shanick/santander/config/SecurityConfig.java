@@ -31,6 +31,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/health").permitAll()
                         .requestMatchers("/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/auth/validate").permitAll()
+                        .requestMatchers("/api/v1/admin/create-test-users").permitAll()
                         // Protected endpoints
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/identities").hasAnyRole("USER", "ADMIN")
